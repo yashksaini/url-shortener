@@ -1,1 +1,14 @@
 @import "tailwindcss";
+@theme {
+  /* Base surfaces */
+  --color-background: oklch(100% 0 0);
+  --color-surface: oklch(99% 0 0);
+  --color-surface-muted: oklch(90% 0 0);
+
+  /* Text */
+  --color-foreground: oklch(23% 0 0);
+  --color-foreground-muted: oklch(55% 0 0);
+
+  /* Premium deep blue */
+  --color-primary: oklch(55% 0.22 265);
+}
