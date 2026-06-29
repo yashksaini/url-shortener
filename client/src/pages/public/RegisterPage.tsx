@@ -79,8 +79,11 @@ const RegisterPage = () => {
         email: form.email,
         password: form.password,
       });
+      console.log("Data:", data);
 
       localStorage.setItem("token", data.token);
+
+      console.log("Token:", localStorage.getItem("token"));
 
       dispatch(
         setUser({
@@ -96,8 +99,7 @@ const RegisterPage = () => {
     } catch (err: any) {
       console.error("Register error:", err);
 
-      const message =
-        err?.response?.data?.message || "Registration failed. Try again.";
+      const message = err?.message || "Registration failed. Try again.";
 
       toast.error(message);
     } finally {
