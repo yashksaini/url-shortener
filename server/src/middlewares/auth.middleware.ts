@@ -22,8 +22,6 @@ export const authMiddleware = (
 
     (req as any).user = decoded;
 
-    console.log("User ID:", (req as any).user.userId);
-
     next();
   } catch (error) {
     return res.status(401).json({
