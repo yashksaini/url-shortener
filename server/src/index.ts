@@ -5,6 +5,7 @@ import cors from "cors";
 import { connectDB } from "./config/db";
 const app = express();
 import routes from "./routes";
+import { redirectUrlController } from "./controllers/url";
 
 // CORS configuration to allow requests from the frontend
 app.use(
@@ -16,6 +17,9 @@ app.use(
 
 app.use(express.json());
 app.use("/api", routes);
+
+// This route should be at the end to avoid conflicts with other routes
+app.get("/:shortCode", redirectUrlController);
 
 // _req is unused, so we prefix it with _ to avoid lint warnings
 app.get("/", (_req, res) => {

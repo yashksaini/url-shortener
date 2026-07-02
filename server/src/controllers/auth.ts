@@ -32,7 +32,7 @@ export const registerController = async (req: Request, res: Response) => {
       email,
       password: hashedPassword,
     });
-    const { password: _, ...safeUser } = user;
+    const { password: _, ...safeUser } = user.toObject();
     const token = generateToken(user._id.toString());
     res.status(201).json({
       message: "User registered successfully",
@@ -66,7 +66,7 @@ export const loginController = async (req: Request, res: Response) => {
         message: "Email and password are required",
       });
     }
-    const user = await UserModel.findOne({ email });
+    const user = await UserModel.findOne({ email }).lean();
     if (!user) {
       return res.status(401).json({
         message: "Invalid email or password",
