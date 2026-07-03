@@ -66,15 +66,13 @@ const LoginPage = () => {
         }),
       );
 
-      toast.success("Login successful 🎉");
+      toast.success("Login successful");
       navigate("/");
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (err: any) {
       console.error("Login error:", err);
 
-      const message =
-        err?.response?.data?.message || "Login failed. Please try again.";
-
+      const message = err?.message || "Login failed. Please try again.";
       toast.error(message);
     } finally {
       setLoading(false);

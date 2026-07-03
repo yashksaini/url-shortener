@@ -28,7 +28,7 @@ axiosClient.interceptors.response.use(
   async (error) => {
     const status = error.response?.status;
 
-    if (status === 401) {
+    if (status === 403) {
       console.error("Unauthorized request. Token may be expired.", error);
       localStorage.removeItem("token");
       window.location.replace("/login");

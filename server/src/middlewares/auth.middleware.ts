@@ -9,7 +9,7 @@ export const authMiddleware = (
   const authHeader = req.headers.authorization;
 
   if (!authHeader) {
-    return res.status(401).json({
+    return res.status(403).json({
       message: "Authorization token missing",
     });
   }
@@ -24,7 +24,7 @@ export const authMiddleware = (
 
     next();
   } catch (error) {
-    return res.status(401).json({
+    return res.status(403).json({
       message: "Invalid or expired token",
     });
   }

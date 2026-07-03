@@ -37,7 +37,7 @@ function App() {
 
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
-      <Toaster richColors position="top-right" />
+      <Toaster richColors position="bottom-center" />
     </BrowserRouter>
   );
 }

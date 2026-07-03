@@ -69,13 +69,13 @@ export const loginController = async (req: Request, res: Response) => {
     const user = await UserModel.findOne({ email }).lean();
     if (!user) {
       return res.status(401).json({
-        message: "Invalid email or password",
+        message: "No user found with this email, please register",
       });
     }
     const isPasswordValid = await bcrypt.compare(password, user.password);
     if (!isPasswordValid) {
       return res.status(401).json({
-        message: "Invalid email or password",
+        message: "Incorrect password, please try again",
       });
     }
     const { password: _, ...safeUser } = user;

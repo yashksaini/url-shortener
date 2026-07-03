@@ -109,7 +109,7 @@ const Dashboard = () => {
     <div className="w-full h-full min-h-screen bg-surface-muted/10">
       <div className="max-w-2xl mx-auto border-r border-l border-surface-muted min-h-screen bg-white">
         {/* Header */}
-        <div className="px-4 md:px-6 py-4 border-b border-surface-muted flex items-center gap-4 justify-start">
+        <div className="px-4 md:px-6 py-4 border-b border-surface-muted flex items-center gap-4 justify-start sticky top-0 bg-white z-10">
           <div className="flex items-center justify-center md:w-14 w-10 aspect-square rounded-full bg-primary mb-2 text-white text-2xl">
             <TbLink />
           </div>
@@ -196,7 +196,7 @@ const Dashboard = () => {
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1">
                           <button
                             onClick={() => copyUrl(shortUrl)}
                             className="rounded-xl p-2 text-foreground-muted transition hover:bg-primary/10 hover:text-primary cursor-pointer"
