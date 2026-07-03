@@ -3,6 +3,7 @@ import axios from "axios";
 export type ApiResponse<T> = {
   data: T;
   message?: string;
+  success?: boolean;
 };
 
 // We have to pass a axios promise to this function

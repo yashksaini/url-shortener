@@ -1,14 +1,17 @@
 @import "tailwindcss";
 @theme {
-  /* Base surfaces */
-  --color-background: oklch(100% 0 0);
-  --color-surface: oklch(99% 0 0);
-  --color-surface-muted: oklch(90% 0 0);
+  /* Base surfaces — cool, soft off-white instead of stark white */
+  --color-background: oklch(97.5% 0.006 255);
+  --color-surface: oklch(100% 0 0);
+  --color-surface-muted: oklch(92.5% 0.014 255);
 
-  /* Text */
-  --color-foreground: oklch(23% 0 0);
-  --color-foreground-muted: oklch(55% 0 0);
+  /* Text — deep indigo-black, never pure gray */
+  --color-foreground: oklch(21% 0.03 265);
+  --color-foreground-muted: oklch(51% 0.02 260);
 
-  /* Premium deep blue */
-  --color-primary: oklch(55% 0.22 265);
+  /* Primary — vivid indigo-violet, the link/action color */
+  --color-primary: oklch(56% 0.21 278);
+
+  /* Accent — fresh mint, reserved for success/copied/positive states */
+  --color-accent: oklch(76% 0.16 165);
 }

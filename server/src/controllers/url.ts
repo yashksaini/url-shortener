@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { UrlModel } from "../schemas/url.shema";
 import { nanoid } from "nanoid/non-secure";
-import { validateUrl } from "../utils/validateUrl";
+import { normalizeUrl, validateUrl } from "../utils/validateUrl";
 
 export const createUrlController = async (req: Request, res: Response) => {
   try {
@@ -18,7 +18,7 @@ export const createUrlController = async (req: Request, res: Response) => {
       });
     }
     const { userId } = (req as any).user;
-    const trimmedUrl = originalUrl.trim();
+    const trimmedUrl = normalizeUrl(originalUrl.trim());
     const shortCode = nanoid(8); // Generate a random short URL
     const existingUrl = await UrlModel.findOne({
       originalUrl: trimmedUrl,
@@ -37,6 +37,7 @@ export const createUrlController = async (req: Request, res: Response) => {
     await newUrl.save();
     res.status(201).json({
       message: "URL created successfully",
+      success: true,
     });
   } catch (error: any) {
     if (error.statusCode) {
@@ -95,6 +96,7 @@ export const deleteUrlController = async (req: Request, res: Response) => {
     }
     res.status(200).json({
       message: "URL deleted successfully",
+      success: true,
     });
   } catch (error: any) {
     if (error.statusCode) {

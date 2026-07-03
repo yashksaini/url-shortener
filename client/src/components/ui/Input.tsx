@@ -13,7 +13,7 @@ export function Input({
   ...props
 }: InputProps) {
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-1 w-full">
       {label && (
         <label className="text-xs font-bold text-foreground">
           {label} {required && <span>*</span>}
