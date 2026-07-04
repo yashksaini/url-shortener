@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { X } from "lucide-react";
+import { TbX } from "react-icons/tb";
 
 interface ModalProps {
   isOpen: boolean;
@@ -49,7 +49,7 @@ export function Modal({
             onClick={onClose}
             className="text-foreground-muted hover:text-foreground transition-colors cursor-pointer"
           >
-            <X size={20} />
+            <TbX size={20} />
           </button>
         </div>
         <div className="md:px-6 px-4 pb-6 pt-3">{children}</div>
