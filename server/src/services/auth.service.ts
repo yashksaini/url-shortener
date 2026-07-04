@@ -8,13 +8,6 @@ export const registerUser = async (userData: {
   password: string;
 }) => {
   const { name, email, password } = userData;
-  if (!name || !email || !password) {
-    throw new AppError("Name, email and password are required", 400);
-  }
-
-  if (password.length < 6) {
-    throw new AppError("Password must be at least 6 characters", 400);
-  }
 
   const hashedPassword = await bcrypt.hash(password, 10);
   const normalizedEmail = email.trim().toLowerCase();
@@ -48,10 +41,6 @@ export const loginUser = async ({
   email: string;
   password: string;
 }) => {
-  if (!email || !password) {
-    throw new AppError("Email and password are required", 400);
-  }
-
   const user = await UserModel.findOne({ email }).lean();
   if (!user) {
     throw new AppError("No user found with this email, please register", 401);

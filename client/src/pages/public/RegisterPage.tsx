@@ -79,12 +79,8 @@ const RegisterPage = () => {
         email: form.email,
         password: form.password,
       });
-      console.log("Data:", data);
 
       localStorage.setItem("token", data.token);
-
-      console.log("Token:", localStorage.getItem("token"));
-
       dispatch(
         setUser({
           id: data.user.id,
@@ -93,7 +89,7 @@ const RegisterPage = () => {
         }),
       );
 
-      toast.success("Account created successfully 🎉");
+      toast.success("Account created successfully");
       navigate("/");
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (err: any) {

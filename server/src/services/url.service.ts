@@ -10,12 +10,6 @@ export const createShortUrl = async ({
   originalUrl: string;
   userId: string;
 }) => {
-  if (!originalUrl) {
-    throw new AppError("Original URL is required", 400);
-  }
-  if (!validateUrl(originalUrl)) {
-    throw new AppError("Invalid URL format", 400);
-  }
   const trimmedUrl = normalizeUrl(originalUrl.trim());
 
   const existingUrl = await UrlModel.findOne({
