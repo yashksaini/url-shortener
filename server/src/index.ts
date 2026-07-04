@@ -6,6 +6,8 @@ import { connectDB } from "./config/db";
 const app = express();
 import routes from "./routes";
 import { redirectUrlController } from "./controllers/url";
+import { globalErrorHandler } from "./middlewares/error.middleware";
+import { AppError } from "./utils/ApiError";
 
 // CORS configuration to allow requests from the frontend
 app.use(
@@ -25,6 +27,12 @@ app.get("/:shortCode", redirectUrlController);
 app.get("/", (_req, res) => {
   res.send("Backend with TypeScript is running");
 });
+
+app.use((req, res, next) => {
+  next(new AppError("Route not found", 404));
+});
+
+app.use(globalErrorHandler);
 
 const PORT = process.env.PORT || 8000;
 

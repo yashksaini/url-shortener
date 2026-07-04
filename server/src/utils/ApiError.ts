@@ -1,7 +1,13 @@
-export class ApiError extends Error {
+export class AppError extends Error {
   statusCode: number;
-  constructor(statusCode: number, message: string) {
+  status: string;
+
+  constructor(message: string, statusCode: number) {
     super(message);
+
     this.statusCode = statusCode;
+    this.status = `${statusCode}`.startsWith("4") ? "fail" : "error";
+
+    Error.captureStackTrace(this, this.constructor);
   }
 }
