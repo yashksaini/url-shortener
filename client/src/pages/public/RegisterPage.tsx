@@ -87,7 +87,7 @@ const RegisterPage = () => {
 
       dispatch(
         setUser({
-          _id: data.user._id,
+          id: data.user.id,
           name: data.user.name,
           email: data.user.email,
         }),

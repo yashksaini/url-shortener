@@ -1,4 +1,4 @@
-import { UserModel } from "../schemas/users.shema";
+import { UserModel } from "../schemas/users.schema";
 import bcrypt from "bcrypt";
 import { AppError } from "../utils/ApiError";
 

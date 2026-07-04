@@ -3,7 +3,7 @@ export type CreateUrlPayload = {
 };
 
 export type Url = {
-  _id: string;
+  id: string;
   originalUrl: string;
   shortCode: string;
   clicks: number;

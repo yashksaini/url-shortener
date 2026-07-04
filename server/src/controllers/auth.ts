@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from "express";
-import { UserModel } from "../schemas/users.shema";
+import { UserModel } from "../schemas/users.schema";
 import { generateToken } from "../utils/jwt";
 import { catchAsync } from "../utils/catchAsync";
 import { AppError } from "../utils/ApiError";

@@ -90,7 +90,7 @@ const Dashboard = () => {
 
       if (res?.success) {
         toast.success(res.message);
-        setUrls((prev) => prev.filter((url) => url._id !== id));
+        setUrls((prev) => prev.filter((url) => url.id !== id));
       }
     } catch (error) {
       toast.error(
@@ -190,7 +190,7 @@ const Dashboard = () => {
 
                 return (
                   <div
-                    key={url._id}
+                    key={url.id}
                     className=" border-b border-surface-muted bg-surface px-6 py-3 "
                   >
                     <div className="min-w-0 flex-1">
@@ -305,7 +305,7 @@ const Dashboard = () => {
               <Button
                 variant="danger"
                 onClick={() => {
-                  deleteUrl(selectedUrl?._id || "");
+                  deleteUrl(selectedUrl?.id || "");
                   setShowDeleteModal(false);
                 }}
                 disabled={loading}
