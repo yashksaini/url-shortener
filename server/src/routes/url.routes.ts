@@ -7,11 +7,13 @@ import {
 } from "../controllers/url";
 import { createUrlSchema } from "../validations/url.validation";
 import { validate } from "../middlewares/validate.middleware";
+import { urlCreationRateLimit } from "../middlewares/ratelimit.middleware";
 
 const router = Router();
 
 router.post(
   "/",
+  urlCreationRateLimit,
   validate(createUrlSchema),
   authMiddleware,
   createUrlController,
