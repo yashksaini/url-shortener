@@ -8,6 +8,10 @@ import routes from "./routes";
 import { redirectUrlController } from "./controllers/url";
 import { globalErrorHandler } from "./middlewares/error.middleware";
 import { AppError } from "./utils/ApiError";
+import {
+  fileLoggerMiddleware,
+  loggerMiddleware,
+} from "./middlewares/logger.middleware";
 
 // CORS configuration to allow requests from the frontend
 app.use(
@@ -18,6 +22,8 @@ app.use(
 );
 
 app.use(express.json());
+app.use(loggerMiddleware); // Log requests to console
+app.use(fileLoggerMiddleware); // Log requests to file
 app.use("/api", routes);
 
 // This route should be at the end to avoid conflicts with other routes
