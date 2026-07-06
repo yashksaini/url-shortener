@@ -4,6 +4,7 @@ import { createShortUrl } from "../services/url.service";
 import { catchAsync } from "../utils/catchAsync";
 import { AppError } from "../utils/ApiError";
 import { Types } from "mongoose";
+import { logger } from "../utils/logger";
 
 export const createUrlController = catchAsync(
   async (req: Request, res: Response) => {
@@ -39,6 +40,7 @@ export const getUrlsController = catchAsync(
         },
       },
     ]);
+    logger.info(`Fetched ${urls.length} URLs for user: ${userId}`);
     res.status(200).json({
       message: "URLs fetched successfully",
       data: {
@@ -61,6 +63,7 @@ export const deleteUrlController = catchAsync(
     if (!deletedUrl) {
       throw new AppError("URL not found", 404);
     }
+    logger.info(`URL deleted: ${deletedUrl.originalUrl} by user: ${userId}`);
 
     res.status(200).json({
       message: "URL deleted successfully",
@@ -80,6 +83,9 @@ export const redirectUrlController = catchAsync(
 
     url.clicks = (url.clicks || 0) + 1;
     await UrlModel.updateOne({ _id: url._id }, { clicks: url.clicks });
+    logger.info(
+      `Redirecting to: ${url.originalUrl} for shortCode: ${shortCode}`,
+    );
 
     res.redirect(url.originalUrl);
   },

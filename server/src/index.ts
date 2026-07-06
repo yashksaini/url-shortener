@@ -12,6 +12,7 @@ import {
   fileLoggerMiddleware,
   loggerMiddleware,
 } from "./middlewares/logger.middleware";
+import { logger } from "./utils/logger";
 
 // CORS configuration to allow requests from the frontend
 app.use(
@@ -22,7 +23,7 @@ app.use(
 );
 
 app.use(express.json());
-app.use(loggerMiddleware); // Log requests to console
+// app.use(loggerMiddleware); // Log requests to console
 app.use(fileLoggerMiddleware); // Log requests to file
 app.use("/api", routes);
 
@@ -46,7 +47,7 @@ const startServer = async () => {
   await connectDB();
 
   app.listen(PORT, () => {
-    console.log(`✅ Server running on port ${PORT}`);
+    logger.info(`✅ Server running on port ${PORT}`);
   });
 };
 

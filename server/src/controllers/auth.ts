@@ -4,6 +4,7 @@ import { generateToken } from "../utils/jwt";
 import { catchAsync } from "../utils/catchAsync";
 import { AppError } from "../utils/ApiError";
 import { loginUser, registerUser } from "../services/auth.service";
+import { logger } from "../utils/logger";
 
 export const registerController = catchAsync(
   async (req: Request, res: Response) => {
@@ -11,6 +12,8 @@ export const registerController = catchAsync(
 
     const user = await registerUser({ name, email, password });
     const token = generateToken(user.id.toString());
+
+    logger.info(`User registered: ${user.email}`);
 
     res.status(201).json({
       success: true,
@@ -29,6 +32,8 @@ export const loginController = catchAsync(
 
     const user = await loginUser({ email, password });
     const token = generateToken(user.id.toString());
+
+    logger.info(`User logged in: ${user.email}`);
 
     res.status(200).json({
       message: "Login successful",
@@ -51,6 +56,8 @@ export const getUserController = catchAsync(
     if (!user) {
       throw new AppError("User not found", 404);
     }
+
+    logger.info(`User found: ${user.email}`);
 
     res.status(200).json({
       message: "User found",
