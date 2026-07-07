@@ -45,3 +45,6 @@ temp/
 
 # ESLint Cache
 .eslintcache
+
+key.pem
+backend.zip
