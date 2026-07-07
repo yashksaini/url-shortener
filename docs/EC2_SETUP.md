@@ -338,3 +338,24 @@ MongoDB
 ```
 
 ---
+
+# EC2 Instance Connect Failed – Port 22 Not Open
+
+## Cause
+
+EC2 Instance Connect uses SSH to connect to the instance. If port **22** is not allowed in the instance's Security Group, AWS cannot establish the connection and displays a connection failure error.
+
+## Fix
+
+1. Open the EC2 instance's **Security Group**.
+2. Add an **Inbound Rule**:
+   - Type: **SSH**
+   - Protocol: **TCP**
+   - Port: **22**
+   - Source: Your IP address (recommended) or the required network range.
+
+3. Save the rule and retry EC2 Instance Connect.
+
+## Verification
+
+Confirm that the Security Group contains an inbound rule allowing TCP port 22 and that the instance is running.
