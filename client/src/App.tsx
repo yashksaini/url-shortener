@@ -24,14 +24,15 @@ function App() {
         {/* Private routes */}
         <Route element={<PrivateLayout />}>
           <Route path="app">
+            <Route index element={<Dashboard />} />
             <Route path="dashboard" element={<Dashboard />} />
             <Route path="analytics" element={<Analytics />} />
 
-            {/* default private route */}
-            <Route index element={<Navigate to="dashboard" replace />} />
-
             {/* fallback inside /app */}
-            <Route path="*" element={<Navigate to="dashboard" replace />} />
+            <Route
+              path="*"
+              element={<Navigate to="/app/dashboard" replace />}
+            />
           </Route>
         </Route>
 
