@@ -1,11 +1,8 @@
 import { useSelector } from "react-redux";
 import type { RootState } from "../store";
 import { Navigate, Outlet } from "react-router-dom";
-import { useAuth } from "../hooks/useAuth";
 
 export const PrivateLayout = () => {
-  useAuth();
-
   const { user, loading } = useSelector((state: RootState) => state.auth);
 
   if (loading)

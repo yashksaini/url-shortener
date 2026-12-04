@@ -16,7 +16,7 @@ import {
 import { Input } from "../../components/ui/Input";
 import { Button } from "../../components/ui/Button";
 import { Modal } from "../../components/ui/Modal";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 const Dashboard = () => {
   const [originalUrl, setOriginalUrl] = useState("");
@@ -138,7 +138,10 @@ const Dashboard = () => {
         </div>
         <div className="px-4 md:px-6 py-4 border-b border-surface-muted flex items-center justify-between gap-3">
           <div className="text-foreground-muted text-sm">
-            Manage your URLs and track their performance with ease.
+            Manage your URLs and track their performance with ease.{" "}
+            <Link to="/app/analytics" className="text-primary hover:underline">
+              View Analytics
+            </Link>
           </div>
           <Button
             variant="secondary"
