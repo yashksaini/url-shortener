@@ -82,7 +82,10 @@ const LoginPage = () => {
   return (
     <div className="min-h-screen flex items-center justify-center bg-background px-4">
       <form onSubmit={handleSubmit} className="w-full max-w-md space-y-5">
-        <h2 className="text-2xl font-semibold text-center">Sign In</h2>
+        <span className="text-xs font-medium text-indigo-800 mb-4 inline-flex">
+          URL SHORTENER
+        </span>
+        <h2 className="text-2xl font-semibold text-left">Sign In</h2>
 
         <Input
           label="Email"
