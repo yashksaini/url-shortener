@@ -16,7 +16,8 @@ import {
 import { Input } from "../../components/ui/Input";
 import { Button } from "../../components/ui/Button";
 import { Modal } from "../../components/ui/Modal";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { authApi } from "../../api/auth.api";
 
 const Dashboard = () => {
   const [originalUrl, setOriginalUrl] = useState("");
@@ -31,8 +32,6 @@ const Dashboard = () => {
     new Intl.DateTimeFormat("en-US", {
       dateStyle: "medium",
     }).format(new Date(date));
-
-  const navigate = useNavigate();
 
   const fetchUrls = async () => {
     try {
@@ -108,11 +107,11 @@ const Dashboard = () => {
     }
   };
 
-  const logout = () => {
-    localStorage.removeItem("token");
+  const logout = async () => {
+    await authApi.logout();
     toast.success("Logged out successfully");
     setTimeout(() => {
-      navigate("/login");
+      window.location.href = "/login";
     }, 500);
   };
 

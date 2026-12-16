@@ -1,7 +1,8 @@
 import { Router } from "express";
 import {
-  getUserController,
   loginController,
+  logoutController,
+  refreshTokenController,
   registerController,
 } from "../controllers/auth";
 import { authMiddleware } from "../middlewares/auth.middleware";
@@ -21,7 +22,7 @@ router.post(
   registerController,
 );
 router.post("/login", loginRateLimit, validate(loginSchema), loginController);
-
-router.get("/me", authMiddleware, getUserController);
+router.post("/refresh", refreshTokenController);
+router.post("/logout", authMiddleware, logoutController);
 
 export default router;

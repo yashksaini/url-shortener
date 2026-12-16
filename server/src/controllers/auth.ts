@@ -1,37 +1,86 @@
 import { Request, Response, NextFunction } from "express";
 import { UserModel } from "../schemas/users.schema";
-import { generateToken } from "../utils/jwt";
 import { catchAsync } from "../utils/catchAsync";
 import { AppError } from "../utils/ApiError";
 import { loginUser, registerUser } from "../services/auth.service";
 import { logger } from "../utils/logger";
+import { createSession } from "../services/session.service";
+import {
+  generateAccessToken,
+  hashToken,
+  verifyRefreshToken,
+} from "../utils/jwt";
+import sessionSchema from "../schemas/session.schema";
+import { Types } from "mongoose";
 
 export const registerController = catchAsync(
   async (req: Request, res: Response) => {
     const { name, email, password } = req.body;
 
     const user = await registerUser({ name, email, password });
-    const token = generateToken(user.id.toString());
+
+    const { accessToken, refreshToken } = await createSession(
+      user.id.toString(),
+      req.get("user-agent"),
+      req.ip,
+    );
+
+    const isProduction = process.env.NODE_ENV === "production";
+
+    res.cookie("refreshToken", refreshToken, {
+      httpOnly: true,
+      secure: isProduction,
+      sameSite: "lax",
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+      path: "/api/auth",
+    });
 
     logger.info(`User registered: ${user.email}`);
 
     res.status(201).json({
       success: true,
-      message: "User registered successfully",
+      message: "Registration successful",
       data: {
-        user: user,
-        token: token,
+        user,
+        accessToken,
       },
     });
   },
 );
+export const logoutController = async (req: Request, res: Response) => {
+  await sessionSchema.findByIdAndDelete((req as any).user.sessionId);
 
+  res.clearCookie("refreshToken", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
+    path: "/api/auth",
+  });
+
+  return res.json({
+    message: "Logged out successfully",
+  });
+};
 export const loginController = catchAsync(
   async (req: Request, res: Response, next: NextFunction) => {
     const { email, password } = req.body;
 
     const user = await loginUser({ email, password });
-    const token = generateToken(user.id.toString());
+    const { accessToken, refreshToken } = await createSession(
+      user.id.toString(),
+      req.get("user-agent"),
+      req.ip,
+    );
+
+    const isProduction = process.env.NODE_ENV === "production";
+
+    res.cookie("refreshToken", refreshToken, {
+      httpOnly: true,
+      secure: isProduction,
+      sameSite: "lax",
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+      path: "/api/auth",
+    });
 
     logger.info(`User logged in: ${user.email}`);
 
@@ -39,35 +88,72 @@ export const loginController = catchAsync(
       message: "Login successful",
       data: {
         user: user,
-        token: token,
+        accessToken,
       },
     });
   },
 );
 
-export const getUserController = catchAsync(
+export const refreshSession = async (refreshToken: string) => {
+  // 1. Verify refresh token
+  const decoded = verifyRefreshToken(refreshToken) as {
+    userId: string;
+    sessionId: string;
+  };
+
+  const refreshTokenHash = hashToken(refreshToken);
+
+  // 2. Find valid session in database
+  const session = await sessionSchema.findOne({
+    _id: new Types.ObjectId(decoded.sessionId),
+    userId: new Types.ObjectId(decoded.userId),
+    refreshTokenHash: refreshTokenHash,
+    expiresAt: { $gt: new Date() },
+  });
+
+  if (!session) {
+    throw new AppError("Invalid or expired session", 401);
+  }
+
+  // 3. Generate new access token
+  const accessToken = generateAccessToken(decoded.userId, decoded.sessionId);
+
+  const user = await UserModel.findById(decoded.userId)
+    .select("_id name email")
+    .lean();
+
+  if (!user) {
+    throw new AppError("User not found", 404);
+  }
+
+  return {
+    accessToken,
+    user: {
+      id: user._id,
+      name: user.name,
+      email: user.email,
+    },
+  };
+};
+
+export const refreshTokenController = catchAsync(
   async (req: Request, res: Response) => {
-    const { userId } = (req as any).user;
+    const refreshToken = req.cookies.refreshToken;
 
-    const user = await UserModel.findById(userId)
-      .select("_id name email")
-      .lean();
-
-    if (!user) {
-      throw new AppError("User not found", 404);
+    if (!refreshToken) {
+      res.status(401).json({
+        success: false,
+        message: "Refresh token missing",
+      });
+      return;
     }
 
-    logger.info(`User found: ${user.email}`);
+    // Validate refresh token and create a new access token
+    const result = await refreshSession(refreshToken);
 
     res.status(200).json({
-      message: "User found",
-      data: {
-        user: {
-          id: user._id,
-          name: user.name,
-          email: user.email,
-        },
-      },
+      success: true,
+      data: result,
     });
   },
 );

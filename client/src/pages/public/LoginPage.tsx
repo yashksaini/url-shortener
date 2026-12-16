@@ -4,7 +4,7 @@ import { useDispatch } from "react-redux";
 import { toast } from "sonner";
 
 import { authApi } from "../../api/auth.api";
-import { setUser } from "../../store/slices/authSlice";
+import { setAccessToken, setUser } from "../../store/slices/authSlice";
 import { Button } from "../../components/ui/Button";
 import { Input } from "../../components/ui/Input";
 
@@ -55,16 +55,16 @@ const LoginPage = () => {
 
     try {
       const { data } = await authApi.login(form);
-
-      localStorage.setItem("token", data.token);
+      const { user, accessToken } = data;
 
       dispatch(
         setUser({
-          id: data.user.id,
-          name: data.user.name,
-          email: data.user.email,
+          id: user.id,
+          name: user.name,
+          email: user.email,
         }),
       );
+      dispatch(setAccessToken(accessToken));
 
       toast.success("Login successful");
       navigate("/");

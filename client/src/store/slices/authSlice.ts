@@ -3,13 +3,13 @@ import type { User } from "../../types/auth";
 
 interface AuthState {
   user: User | null;
-  token: string | null;
+  accessToken: string | null;
   loading: boolean;
 }
 
 const initialState: AuthState = {
   user: null,
-  token: localStorage.getItem("token"),
+  accessToken: null,
   loading: true,
 };
 
@@ -18,29 +18,33 @@ const authSlice = createSlice({
   initialState,
 
   reducers: {
-    login(state, action: PayloadAction<{ token: string; user: User }>) {
+    login(state, action: PayloadAction<{ accessToken: string; user: User }>) {
       state.user = action.payload.user;
-      state.token = action.payload.token;
+      state.accessToken = action.payload.accessToken;
       state.loading = false;
-
-      localStorage.setItem("token", action.payload.token);
     },
 
     logout(state) {
       state.user = null;
-      state.token = null;
+      state.accessToken = null;
       state.loading = false;
-
-      localStorage.removeItem("token");
     },
 
     setUser(state, action: PayloadAction<User>) {
       state.user = action.payload;
-      state.loading = false;
+    },
+
+    setAccessToken(state, action: PayloadAction<string>) {
+      state.accessToken = action.payload;
+    },
+
+    setLoading(state, action: PayloadAction<boolean>) {
+      state.loading = action.payload;
     },
   },
 });
 
-export const { login, logout, setUser } = authSlice.actions;
+export const { login, logout, setUser, setAccessToken, setLoading } =
+  authSlice.actions;
 
 export default authSlice.reducer;

@@ -14,20 +14,10 @@ export type MeResponse = {
   user: User;
 };
 
-export type LoginResponse = {
-  token: string;
-  user: User;
-};
-
 export type RegisterPayload = AuthCredentials & {
   name: string;
 };
-export type RegisterResponse = {
-  token: string;
-  user: User;
-};
-
-export type AuthResponse = {
-  token: string;
+export type UserTokenResponse = {
+  accessToken: string;
   user: User;
 };

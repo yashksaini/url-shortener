@@ -1,5 +1,4 @@
-import dotenv from "dotenv";
-dotenv.config();
+import "./config/dotenv";
 import express from "express";
 import cors from "cors";
 import { connectDB } from "./config/db";
@@ -8,9 +7,10 @@ import routes from "./routes";
 import { redirectUrlController } from "./controllers/url";
 import { globalErrorHandler } from "./middlewares/error.middleware";
 import { AppError } from "./utils/ApiError";
+import cookieParser from "cookie-parser";
 import {
   fileLoggerMiddleware,
-  loggerMiddleware,
+  // loggerMiddleware,
 } from "./middlewares/logger.middleware";
 import { logger } from "./utils/logger";
 
@@ -22,6 +22,7 @@ app.use(
   }),
 );
 
+app.use(cookieParser());
 app.use(express.json());
 // app.use(loggerMiddleware); // Log requests to console
 app.use(fileLoggerMiddleware); // Log requests to file

@@ -1,35 +1,49 @@
 import { useEffect } from "react";
 import { useAppDispatch } from "./reduxHooks";
-import { logout, setUser } from "../store/slices/authSlice";
+import {
+  logout,
+  setUser,
+  setAccessToken,
+  setLoading,
+} from "../store/slices/authSlice";
 import { authApi } from "../api/auth.api";
 
 export const useAuth = () => {
   const dispatch = useAppDispatch();
 
   useEffect(() => {
+    let isMounted = true;
+
     const initAuth = async () => {
       try {
-        const token = localStorage.getItem("token");
+        // Always attempt refresh first.
+        // Browser automatically sends the HttpOnly refresh cookie.
+        const { data } = await authApi.refresh();
 
-        // No token → user not logged in
-        if (!token) {
-          dispatch(logout());
-          return;
-        }
+        if (!isMounted) return;
 
-        // Verify token and get current user session
-        const { data } = await authApi.me();
+        const { accessToken, user } = data;
 
-        dispatch(setUser(data.user));
-      } catch (error: unknown) {
-        console.error("Auth restore failed:", error);
+        // Restore access token in Redux memory.
+        dispatch(setAccessToken(accessToken));
 
-        localStorage.removeItem("token");
+        // Restore user information.
+        dispatch(setUser(user));
+        dispatch(setLoading(false));
+      } catch (error) {
+        console.error("Auth restoration failed:", error);
+
+        if (!isMounted) return;
+
         dispatch(logout());
       }
     };
 
     initAuth();
+
+    return () => {
+      isMounted = false;
+    };
   }, [dispatch]);
 
   return null;

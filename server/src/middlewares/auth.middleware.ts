@@ -1,5 +1,10 @@
 import { Request, Response, NextFunction } from "express";
-import { verifyToken } from "../utils/jwt";
+import { verifyAccessToken } from "../utils/jwt";
+
+interface AuthPayload {
+  userId: string;
+  sessionId: string;
+}
 
 export const authMiddleware = (
   req: Request,
@@ -8,24 +13,36 @@ export const authMiddleware = (
 ) => {
   const authHeader = req.headers.authorization;
 
-  if (!authHeader) {
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
     return res.status(403).json({
-      message: "Authorization token missing",
+      success: false,
+      message: "Authentication required",
     });
   }
 
   const token = authHeader.split(" ")[1];
-  // console.log("Received token:", token);
+
+  if (!token) {
+    return res.status(403).json({
+      success: false,
+      message: "Access token missing",
+    });
+  }
 
   try {
-    const decoded = verifyToken(token) as { userId: string };
+    const decoded = verifyAccessToken(token);
+    console.log("Decoded token:", decoded);
 
-    (req as any).user = decoded;
+    (req as Request & { user: AuthPayload }).user = {
+      userId: decoded.userId,
+      sessionId: decoded.sessionId,
+    };
 
     next();
-  } catch (error) {
+  } catch {
     return res.status(403).json({
-      message: "Invalid or expired token",
+      success: false,
+      message: "Invalid or expired access token",
     });
   }
 };
