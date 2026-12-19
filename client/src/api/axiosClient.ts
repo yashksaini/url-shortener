@@ -75,7 +75,7 @@ axiosClient.interceptors.response.use(
     const isRefreshRequest = originalRequest.url?.includes("/auth/refresh");
 
     if (
-      error.response?.status !== 401 ||
+      error.response?.status !== 403 ||
       originalRequest._retry ||
       isRefreshRequest
     ) {
@@ -101,7 +101,7 @@ axiosClient.interceptors.response.use(
     isRefreshing = true;
 
     try {
-      const { data } = await refreshClient.post("/api/auth/refresh");
+      const { data } = await refreshClient.post("/auth/refresh");
       const newAccessToken = data.accessToken;
 
       if (!newAccessToken) {

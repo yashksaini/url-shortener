@@ -31,7 +31,6 @@ export const authMiddleware = (
 
   try {
     const decoded = verifyAccessToken(token);
-    console.log("Decoded token:", decoded);
 
     (req as Request & { user: AuthPayload }).user = {
       userId: decoded.userId,
