@@ -13,12 +13,12 @@ A MongoDB session record lets the server revoke a session and check that it is s
 
 ## 2. Where each item is stored
 
-| Item | Location | Purpose |
-|---|---|---|
-| Access token | Redux memory | Authorize API requests |
-| Refresh token | `HttpOnly` browser cookie | Obtain a new access token |
-| Refresh-token hash and session status | MongoDB session document | Validate, rotate, and revoke sessions |
-| User password | MongoDB as bcrypt hash | Verify login without storing plaintext password |
+| Item                                  | Location                  | Purpose                                         |
+| ------------------------------------- | ------------------------- | ----------------------------------------------- |
+| Access token                          | Redux memory              | Authorize API requests                          |
+| Refresh token                         | `HttpOnly` browser cookie | Obtain a new access token                       |
+| Refresh-token hash and session status | MongoDB session document  | Validate, rotate, and revoke sessions           |
+| User password                         | MongoDB as bcrypt hash    | Verify login without storing plaintext password |
 
 Do not store access or refresh tokens in `localStorage`.
 
@@ -41,13 +41,13 @@ Issue separate tokens with distinct types and lifetimes. Include the user and se
 const accessToken = jwt.sign(
   { userId, sessionId, type: "access" },
   process.env.JWT_ACCESS_SECRET!,
-  { expiresIn: "10m" }
+  { expiresIn: "10m" },
 );
 
 const refreshToken = jwt.sign(
   { userId, sessionId, type: "refresh" },
   process.env.JWT_REFRESH_SECRET!,
-  { expiresIn: "7d" }
+  { expiresIn: "7d" },
 );
 ```
 
@@ -138,11 +138,13 @@ Use a separate refresh client or exclude `/api/auth/refresh` from the normal 401
 Dispatch each Redux action separately:
 
 ```ts
-dispatch(setUser({
-  id: user.id,
-  name: user.name,
-  email: user.email,
-}));
+dispatch(
+  setUser({
+    id: user.id,
+    name: user.name,
+    email: user.email,
+  }),
+);
 
 dispatch(setAccessToken(accessToken));
 ```
@@ -189,13 +191,13 @@ Mount the initialization hook once near the application root. In React Strict Mo
 1. Login/register creates a server-side session, returns an access token, and sets the refresh cookie.
 2. Axios sends the access token in the Authorization header.
 3. Backend verifies the token and checks the active MongoDB session.
-4. When the access token expires, the API returns 401.
+4. When the access token expires, the API returns 403.
 5. The frontend calls `/api/auth/refresh`; the browser sends the HttpOnly cookie.
 6. Backend validates and rotates the refresh token, then returns a new access token.
 7. Frontend updates Redux and retries the original request.
 8. On reload, the same refresh flow restores the in-memory access token.
 
-For concurrent API requests, use a single-refresh queue in the Axios interceptor so several 401 responses do not all rotate the same refresh token at once. A queue in one JavaScript runtime does not coordinate separate browser tabs.
+For concurrent API requests, use a single-refresh queue in the Axios interceptor so several 403 responses do not all rotate the same refresh token at once. A queue in one JavaScript runtime does not coordinate separate browser tabs.
 
 ## 6. Logout and revocation
 

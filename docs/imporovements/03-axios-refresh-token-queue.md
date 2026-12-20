@@ -1,284 +1,141 @@
-# Understanding the Axios Refresh Token Queue
+# Axios token refresh and asynchronous retries
 
-## The problem the queue solves
+When an access token expires, the first protected request can return `401`. The [Axios response interceptor](../../client/src/api/axiosClient.ts) keeps the caller’s promise pending while it refreshes the token and retries the request once. If the retry succeeds, the component receives the successful response. The user may notice a longer loading time, but they only need to click once.
 
-An access token is usually short-lived. When it expires, the backend may respond to API requests with:
+## How three requests share one refresh
 
-```http
-401 Unauthorized
-```
-
-A frontend application can use a refresh token to request a new access token, then retry the failed API request.
-
-The tricky part is that several API requests can fail at almost the same time.
-
-For example, when a page loads, it might request:
+Suppose the dashboard sends three requests with the same expired access token. All three receive `401` while the first refresh is still in progress.
 
 ```text
-GET /api/users
-GET /api/products
-GET /api/orders
+Time flows downward
+
+Request A             Request B             Request C
+401                   401                   401
+Start refresh         Await same promise    Await same promise
+      │                       │                     │
+      └───────── New token saved in Redux ───────────┘
+Retry A               Retry B               Retry C
 ```
 
-If the access token has expired, all three requests may receive `401`.
+The waiting requests form a logical queue. Each interceptor call retains its own request configuration while suspended at `await`. There is no array of callbacks to maintain. Once the shared promise resolves, each request can retry independently and finish in any order.
 
-Without coordination, each failed request might try to refresh the token. That can create multiple refresh calls at once.
+## Which errors trigger a retry?
 
-This is especially problematic when the backend rotates refresh tokens: one refresh call may invalidate the old refresh token, causing the other simultaneous refresh calls to fail.
+| Response | What Axios does |
+| --- | --- |
+| First `401` from a protected request | Start or join a refresh, then retry once on success |
+| Another `401` from the retried request | Return the error to the caller |
+| `401` from the interceptor’s refresh call | Clear Redux auth state, redirect to login if needed and reject all waiting requests |
+| `403` for insufficient permissions | Pass the error to the caller without refreshing |
+| `422` for incorrect login credentials, `409` for duplicate signup or `400` for invalid input | Pass the error to the form without refreshing |
 
-## The basic idea
+The server reserves `401` for missing, invalid or expired tokens and invalid sessions. The interceptor also explicitly skips `/auth/login`, `/auth/register` and `/auth/refresh`, even if one returns `401`.
 
-The queue makes sure that:
+## How the asynchronous retry works
 
-1. Only the first failed request starts the refresh operation.
-2. Other failed requests wait in a queue.
-3. When refresh succeeds, all waiting requests retry with the new access token.
-4. When refresh fails, all waiting requests reject with the refresh error.
+```ts
+axiosClient.interceptors.response.use(
+  (response) => response,
 
-Think of it like one person renewing a shared pass while everyone else waits. Once the new pass is ready, everyone can continue.
+  async (error: AxiosError) => {
+    const originalRequest = error.config as
+      | InternalAxiosRequestConfig
+      | undefined;
 
-## Without a queue
-
-Imagine three requests fail at nearly the same time:
-
-```text
-Users request    -> 401 -> refresh request
-Products request -> 401 -> refresh request
-Orders request   -> 401 -> refresh request
-```
-
-There may now be three refresh calls running simultaneously.
-
-Possible result:
-
-- The first refresh succeeds and rotates the refresh token.
-- The other refresh calls still use the old refresh token.
-- The backend rejects those calls.
-- Requests may fail even though one refresh succeeded.
-
-## With a queue
-
-The same situation is coordinated:
-
-```text
-Users request    -> 401 -> starts refresh
-Products request -> 401 -> waits in queue
-Orders request   -> 401 -> waits in queue
-
-                    |
-                    v
-             One refresh call
-                    |
-             New access token
-                    |
-          +---------+---------+
-          |         |         |
-        Users    Products   Orders
-        retry     retry      retry
-```
-
-Only one refresh call is made. The waiting requests reuse its result.
-
-## The two important variables
-
-```typescript
-let isRefreshing = false;
-
-let failedQueue: Array<{
-  resolve: (token: string) => void;
-  reject: (error: unknown) => void;
-}> = [];
-```
-
-### `isRefreshing`
-
-This flag tells the interceptor whether a refresh operation is already running.
-
-- `false`: no refresh is running, so this request can start one.
-- `true`: a refresh is already running, so this request should wait.
-
-### `failedQueue`
-
-This array stores requests that need to wait for the refresh operation.
-
-Each queue item contains:
-
-- `resolve`: what to do when a new access token is available.
-- `reject`: what to do if refreshing fails.
-
-The queue does not store the full request itself. The promise callbacks close over the original request.
-
-## Step 1: Add requests to the queue
-
-```typescript
-if (isRefreshing) {
-  return new Promise((resolve, reject) => {
-    failedQueue.push({
-      resolve: (token) => {
-        originalRequest.headers.Authorization = `Bearer ${token}`;
-
-        resolve(axiosClient(originalRequest));
-      },
-      reject,
-    });
-  });
-}
-```
-
-Read this as:
-
-> If another request is already refreshing the token, don't start another refresh. Wait until that refresh finishes.
-
-When the queued promise is resolved with a token:
-
-1. Set the new token on the original request.
-2. Retry that request using Axios.
-3. Resolve the waiting promise with the retry result.
-
-If refresh fails, the queue item's `reject` callback rejects the waiting promise.
-
-## Step 2: Process the queue
-
-```typescript
-const processQueue = (
-  error: unknown,
-  token: string | null = null,
-) => {
-  failedQueue.forEach((promise) => {
-    if (error) {
-      promise.reject(error);
-    } else if (token) {
-      promise.resolve(token);
+    if (!originalRequest) {
+      return Promise.reject(error);
     }
-  });
 
-  failedQueue = [];
-};
+    const skipRefresh = ["/auth/login", "/auth/register", "/auth/refresh"].includes(
+      originalRequest.url?.split("?")[0] ?? "",
+    );
+
+    if (
+      error.response?.status !== 401 ||
+      originalRequest._retry ||
+      skipRefresh
+    ) {
+      return Promise.reject(error);
+    }
+
+    originalRequest._retry = true;
+
+    // Concurrent requests share one refresh. The request interceptor
+    // attaches the updated Redux token when each request is retried.
+    refreshInFlight ??= refreshAccessToken();
+    await refreshInFlight;
+
+    return axiosClient(originalRequest);
+  },
+);
 ```
 
-This function wakes up every waiting request.
+1. **Check eligibility.** Axios needs the original request configuration to replay the request. The guard rejects errors that have no configuration, fail the status check, belong to an excluded endpoint or have already been retried.
+2. **Mark this request.** `_retry` belongs to the individual request. Setting it before waiting prevents an endless loop if the retry also receives `401`.
+3. **Start or join a refresh.** The `??=` operator calls `refreshAccessToken()` only when `refreshInFlight` is null or undefined. The first caller stores the promise. Other callers reuse it while it is pending.
+4. **Wait for Redux.** `await refreshInFlight` pauses this interceptor call until refresh succeeds. If refresh rejects, the error propagates to every waiting caller and none of those requests retry.
+5. **Return the retry.** `axiosClient(originalRequest)` runs the request interceptor again. It reads the new token from Redux and overwrites the old `Authorization` header. Returning this promise makes the original caller receive the retry’s result or error.
 
-### When refresh succeeds
+The promise is shared within one running client. A late `401` that arrives after the promise has been cleared can start another refresh.
 
-```typescript
-processQueue(null, newAccessToken);
-```
+## How the token gets updated
 
-There is no error, so each queued request receives the new token and retries.
+```ts
+let refreshInFlight: Promise<void> | null = null;
 
-### When refresh fails
-
-```typescript
-processQueue(refreshError, null);
-```
-
-Each queued request is rejected with the refresh error. They won't retry with an invalid or missing token.
-
-Finally, the queue is cleared so old callbacks are not kept around.
-
-## Step 3: Start only one refresh operation
-
-The response interceptor uses the flag:
-
-```typescript
-if (isRefreshing) {
-  // Put this failed request in the queue.
-  return waitForRefresh();
-}
-
-isRefreshing = true;
-
-try {
-  // Make one refresh request.
-} finally {
-  isRefreshing = false;
-}
-```
-
-The first request sets `isRefreshing` to `true`. Requests that arrive while it is true wait in the queue instead of starting another refresh.
-
-The `finally` block resets the flag whether refresh succeeds or fails.
-
-## Putting the flow together
-
-Here is the simplified logic:
-
-```typescript
-if (requestFailedWith401) {
-  if (isRefreshing) {
-    // Wait for the refresh already in progress.
-    return addRequestToQueue();
-  }
-
-  // This request is responsible for refreshing.
-  isRefreshing = true;
-
+async function refreshAccessToken() {
   try {
-    const newAccessToken = await refreshAccessToken();
+    const { data } =
+      await refreshClient.post<ApiResponse<UserTokenResponse>>("/auth/refresh");
+    const token = data.data?.accessToken;
+    if (!token) {
+      throw new Error("Access token missing from refresh response");
+    }
 
-    // Save the token for future requests.
-    store.dispatch(setAccessToken(newAccessToken));
-
-    // Retry requests that were waiting.
-    processQueue(null, newAccessToken);
-
-    // Retry the request that started the refresh.
-    return retryOriginalRequest(newAccessToken);
+    store.dispatch(setAccessToken(token));
   } catch (error) {
-    // Reject all waiting requests.
-    processQueue(error, null);
-
-    // The session can no longer be refreshed.
-    store.dispatch(logout());
-
+    if (axios.isAxiosError(error) && error.response?.status === 401) {
+      store.dispatch(logout());
+      if (window.location.pathname !== "/login") {
+        window.location.replace("/login");
+      }
+    }
     throw error;
   } finally {
-    isRefreshing = false;
+    refreshInFlight = null;
   }
 }
 ```
 
-This is pseudocode to explain the flow; use your actual Axios interceptor and response shape in the application.
+The separate `refreshClient` has `withCredentials: true` and no response interceptor. The browser sends the eligible HttpOnly refresh cookie with `POST /api/auth/refresh`. Using a separate client prevents the refresh call from waiting on its own promise.
 
-## Why use a separate Axios client for refresh?
+The [refresh controller](../../server/src/controllers/auth.ts) returns a response body shaped like this.
 
-The refresh request should generally use a separate Axios instance:
-
-```typescript
-const refreshClient = axios.create({
-  baseURL: BACKEND_URL,
-  withCredentials: true,
-});
+```json
+{
+  "success": true,
+  "data": {
+    "accessToken": "<new access token>",
+    "user": { "id": "123", "name": "Sam", "email": "sam@example.com" }
+  }
+}
 ```
 
-The main Axios client has the response interceptor that reacts to `401` responses. If the refresh request used that same client, its own `401` could trigger another refresh attempt.
+Axios wraps the response body in its own `data` property. After `const { data } = await refreshClient.post(...)`, the variable `data` holds the entire JSON body. The token is therefore at `data.data?.accessToken`. Reading `data.accessToken` would miss it.
 
-A separate client avoids that interceptor recursion.
+The helper returns `Promise<void>` because it saves the token in Redux before resolving. The waiting requests only need to know when that update is complete. The `finally` block clears the shared promise on both success and failure so a future request can refresh again.
 
-## What happens if you remove the queue?
+## What happens when something fails?
 
-| Situation | Without a queue | With a queue |
-|---|---|---|
-| Several requests receive `401` | They may all refresh | One refresh; others wait |
-| Refresh-token rotation | Concurrent calls can conflict | Waiting requests reuse one result |
-| Refresh succeeds | Some requests may still fail | Waiting requests retry |
-| Refresh fails | Multiple refresh failures may occur | Waiting requests receive the same failure |
+- **Refresh returns `401`.** The interceptor logs the user out once. Each waiting request receives the refresh error.
+- **Refresh encounters a network error, a server error or a missing token in a successful response.** Waiting requests reject. The interceptor leaves the current login state intact.
+- **A retried request fails.** Its error goes to its own caller. The retry runs outside the refresh helper’s `try/catch`, so its failure cannot trigger the helper’s logout logic or cancel the other retries.
 
-The queue is most useful when an application makes concurrent API requests and the backend rotates refresh tokens.
+Page-load session restoration is a separate flow. [useAuth](../../client/src/hooks/useAuth.ts) calls `authApi.refresh()` directly and dispatches `logout()` if restoration fails.
 
-## Important implementation notes
+## Verify in browser DevTools
 
-- Mark a request as retried (for example, with `_retry`) so a retried request does not loop forever on another `401`.
-- Do not try to refresh again when the failed request is itself the refresh endpoint.
-- Make sure the refresh endpoint's response is read using the actual shape returned by your backend.
-- Keep the refresh token in a secure, `HttpOnly`, `Secure` cookie when that matches your backend's authentication design.
-- On refresh failure, reject queued requests and clear the user's authenticated state.
-- This in-memory queue coordinates requests within one JavaScript runtime (for example, one browser tab). It does not coordinate multiple tabs.
-
-## Quick recap
-
-The queue is not a queue of API calls waiting to be sent for the first time. These requests have already been sent and failed with `401`.
-
-It is a queue of requests waiting for a new access token so they can be retried.
-
-**One refresh request → one new access token → all waiting requests retry.**
+1. Sign in, open the Network panel and let the access token expire while the refresh cookie remains valid.
+2. Trigger a protected action once. Look for the original `401`, a successful refresh and a successful retry of the original request.
+3. Trigger several protected requests together after the next expiry. Requests whose `401` responses overlap the same pending refresh should share one refresh call.
+4. Try an incorrect password on the login page. The login request should return `422` without starting a refresh.

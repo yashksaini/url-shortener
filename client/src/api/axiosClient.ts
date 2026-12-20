@@ -1,5 +1,7 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from "axios";
 
+import type { ApiResponse } from "./apiHandler";
+import type { UserTokenResponse } from "../types/auth";
 import { BACKEND_URL } from "../constants";
 import { store } from "../store";
 import { setAccessToken, logout } from "../store/slices/authSlice";
@@ -25,25 +27,30 @@ const refreshClient = axios.create({
   withCredentials: true,
 });
 
-let isRefreshing = false;
+let refreshInFlight: Promise<void> | null = null;
 
-let failedQueue: Array<{
-  resolve: (token: string) => void;
-  reject: (error: unknown) => void;
-}> = [];
-
-// Process queued requests
-const processQueue = (error: unknown, token: string | null = null) => {
-  failedQueue.forEach((promise) => {
-    if (error) {
-      promise.reject(error);
-    } else if (token) {
-      promise.resolve(token);
+async function refreshAccessToken() {
+  try {
+    const { data } =
+      await refreshClient.post<ApiResponse<UserTokenResponse>>("/auth/refresh");
+    const token = data.data?.accessToken;
+    if (!token) {
+      throw new Error("Access token missing from refresh response");
     }
-  });
 
-  failedQueue = [];
-};
+    store.dispatch(setAccessToken(token));
+  } catch (error) {
+    if (axios.isAxiosError(error) && error.response?.status === 401) {
+      store.dispatch(logout());
+      if (window.location.pathname !== "/login") {
+        window.location.replace("/login");
+      }
+    }
+    throw error;
+  } finally {
+    refreshInFlight = null;
+  }
+}
 
 // Request interceptor
 axiosClient.interceptors.request.use(
@@ -72,63 +79,25 @@ axiosClient.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    const isRefreshRequest = originalRequest.url?.includes("/auth/refresh");
+    const skipRefresh = ["/auth/login", "/auth/register", "/auth/refresh"].includes(
+      originalRequest.url?.split("?")[0] ?? "",
+    );
 
     if (
-      error.response?.status !== 403 ||
+      error.response?.status !== 401 ||
       originalRequest._retry ||
-      isRefreshRequest
+      skipRefresh
     ) {
       return Promise.reject(error);
     }
 
     originalRequest._retry = true;
 
-    // If refresh is already running, queue this request
-    if (isRefreshing) {
-      return new Promise((resolve, reject) => {
-        failedQueue.push({
-          resolve: (token) => {
-            originalRequest.headers.Authorization = `Bearer ${token}`;
+    // Concurrent requests share one refresh. The request interceptor
+    // attaches the updated Redux token when each request is retried.
+    refreshInFlight ??= refreshAccessToken();
+    await refreshInFlight;
 
-            resolve(axiosClient(originalRequest));
-          },
-          reject,
-        });
-      });
-    }
-
-    isRefreshing = true;
-
-    try {
-      const { data } = await refreshClient.post("/auth/refresh");
-      const newAccessToken = data.accessToken;
-
-      if (!newAccessToken) {
-        throw new Error("Access token missing from refresh response");
-      }
-
-      store.dispatch(setAccessToken(newAccessToken));
-
-      // Retry queued requests
-      processQueue(null, newAccessToken);
-
-      // Retry original request
-      originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
-
-      return await axiosClient(originalRequest);
-    } catch (refreshError) {
-      processQueue(refreshError, null);
-
-      store.dispatch(logout());
-
-      if (window.location.pathname !== "/login") {
-        window.location.replace("/login");
-      }
-
-      return Promise.reject(refreshError);
-    } finally {
-      isRefreshing = false;
-    }
+    return axiosClient(originalRequest);
   },
 );

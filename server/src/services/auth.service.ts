@@ -42,13 +42,8 @@ export const loginUser = async ({
   password: string;
 }) => {
   const user = await UserModel.findOne({ email }).lean();
-  if (!user) {
-    throw new AppError("No user found with this email, please register", 401);
-  }
-
-  const isPasswordValid = await bcrypt.compare(password, user.password);
-  if (!isPasswordValid) {
-    throw new AppError("Incorrect password, please try again", 401);
+  if (!user || !(await bcrypt.compare(password, user.password))) {
+    throw new AppError("Invalid email or password", 422);
   }
 
   return {

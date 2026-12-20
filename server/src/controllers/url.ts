@@ -12,6 +12,7 @@ export const createUrlController = catchAsync(
     const { userId } = (req as any).user;
 
     const newUrl = await createShortUrl({ originalUrl, userId });
+    logger.info(`URL created: ${originalUrl} by user: ${userId}`);
     res.status(201).json({
       message: "URL created successfully",
       success: true,

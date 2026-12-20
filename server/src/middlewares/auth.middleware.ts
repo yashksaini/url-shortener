@@ -14,7 +14,7 @@ export const authMiddleware = (
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return res.status(403).json({
+    return res.status(401).json({
       success: false,
       message: "Authentication required",
     });
@@ -23,7 +23,7 @@ export const authMiddleware = (
   const token = authHeader.split(" ")[1];
 
   if (!token) {
-    return res.status(403).json({
+    return res.status(401).json({
       success: false,
       message: "Access token missing",
     });
@@ -39,7 +39,7 @@ export const authMiddleware = (
 
     next();
   } catch {
-    return res.status(403).json({
+    return res.status(401).json({
       success: false,
       message: "Invalid or expired access token",
     });

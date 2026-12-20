@@ -96,10 +96,16 @@ export const loginController = catchAsync(
 
 export const refreshSession = async (refreshToken: string) => {
   // 1. Verify refresh token
-  const decoded = verifyRefreshToken(refreshToken) as {
-    userId: string;
-    sessionId: string;
-  };
+  let decoded: ReturnType<typeof verifyRefreshToken>;
+  try {
+    decoded = verifyRefreshToken(refreshToken);
+  } catch {
+    throw new AppError("Invalid or expired refresh token", 401);
+  }
+
+  if (!Types.ObjectId.isValid(decoded.sessionId) || !Types.ObjectId.isValid(decoded.userId)) {
+    throw new AppError("Invalid refresh token", 401);
+  }
 
   const refreshTokenHash = hashToken(refreshToken);
 
@@ -108,6 +114,7 @@ export const refreshSession = async (refreshToken: string) => {
     _id: new Types.ObjectId(decoded.sessionId),
     userId: new Types.ObjectId(decoded.userId),
     refreshTokenHash: refreshTokenHash,
+    revoked: false,
     expiresAt: { $gt: new Date() },
   });
 
@@ -123,7 +130,7 @@ export const refreshSession = async (refreshToken: string) => {
     .lean();
 
   if (!user) {
-    throw new AppError("User not found", 404);
+    throw new AppError("Invalid session", 401);
   }
 
   return {
