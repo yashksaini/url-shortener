@@ -2,6 +2,13 @@
 
 I built this full-stack TypeScript app to learn how a short link works from the moment someone creates it to the moment another person opens it. Sign in to manage your links and see how often they’ve been opened. Anyone who can reach the server can follow a short link without an account.
 
+## Video demo
+
+
+https://github.com/user-attachments/assets/2b4f46f9-3e09-4354-ac80-e7ab3b349514
+
+
+
 ## App preview
 
 ### Sign in
@@ -12,9 +19,6 @@ I built this full-stack TypeScript app to learn how a short link works from the 
 
 ![Dashboard with the Shorten URL form, saved links, click counts, and copy and delete buttons](docs/media/url-shortner-preview-02.png)
 
-## Video demo
-
-[**Watch or download the dashboard demo (WebM, 12 seconds)**](docs/media/demo.webm)
 
 The recording shows the React dashboard creating, copying, and deleting a link using simulated API responses. Follow the steps below to try a real redirect with MongoDB.
 
