@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="402" viewBox="0 0 520 402" font-family="Arial, sans-serif">
+<title>Nginx reverse proxy</title>
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#647e97"/></marker></defs>
+<rect width="100%" height="100%" rx="16" fill="#f4f7fb"/>
+<path d="M0 16Q0 0 16 0H504Q520 0 520 16V58H0Z" fill="#132d46"/>
+<text x="36" y="37" text-anchor="middle" fill="#65e3c5" font-size="19" font-weight="600">02</text>
+<text x="69" y="38" text-anchor="start" fill="white" font-size="23" font-weight="700">Nginx reverse proxy</text>
+<rect x="25" y="80" width="196" height="64" rx="10" fill="white" stroke="#bacbdc" stroke-width="1.5"/>
+<text x="123.0" y="106" text-anchor="middle" fill="#15314b" font-size="18" font-weight="600">Browser</text>
+<text x="123.0" y="129" text-anchor="middle" fill="#385269" font-size="16" font-weight="400">Public HTTP</text>
+<rect x="299" y="80" width="196" height="64" rx="10" fill="#e6edff" stroke="#8da9eb" stroke-width="1.5"/>
+<text x="397.0" y="106" text-anchor="middle" fill="#15314b" font-size="18" font-weight="600">Nginx</text>
+<text x="397.0" y="129" text-anchor="middle" fill="#385269" font-size="16" font-weight="400">EC2 · port 80</text>
+<path d="M221 112H298" fill="none" stroke="#647e97" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M397 144V197" fill="none" stroke="#647e97" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="303" y="176" text-anchor="middle" fill="#15314b" font-size="16" font-weight="600">proxy_pass</text>
+<rect x="299" y="198" width="196" height="64" rx="10" fill="#def6f1" stroke="#54b6a4" stroke-width="1.5"/>
+<text x="397.0" y="224" text-anchor="middle" fill="#15314b" font-size="18" font-weight="600">Express</text>
+<text x="397.0" y="247" text-anchor="middle" fill="#385269" font-size="16" font-weight="400">localhost:8000</text>
+<rect x="25" y="198" width="196" height="64" rx="10" fill="white" stroke="#bacbdc" stroke-width="1.5"/>
+<text x="123.0" y="224" text-anchor="middle" fill="#15314b" font-size="18" font-weight="600">PM2</text>
+<text x="123.0" y="247" text-anchor="middle" fill="#385269" font-size="16" font-weight="400">Process manager</text>
+<path d="M221 230H298" fill="none" stroke="#647e97" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="260" y="220" text-anchor="middle" fill="#15314b" font-size="15" font-weight="600">starts</text>
+<path d="M397 262V309" fill="none" stroke="#647e97" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="299" y="310" width="196" height="64" rx="10" fill="white" stroke="#bacbdc" stroke-width="1.5"/>
+<text x="397.0" y="336" text-anchor="middle" fill="#15314b" font-size="18" font-weight="600">MongoDB Atlas</text>
+<text x="397.0" y="359" text-anchor="middle" fill="#385269" font-size="16" font-weight="400">Application data</text>
+<text x="146" y="324" text-anchor="middle" fill="#15314b" font-size="17" font-weight="600">Nginx forwards requests</text>
+<text x="146" y="348" text-anchor="middle" fill="#15314b" font-size="17" font-weight="600">to Node on the same host.</text>
+</svg>

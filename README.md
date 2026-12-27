@@ -7,20 +7,26 @@ I built this full-stack TypeScript app to learn how a short link works from the 
 
 https://github.com/user-attachments/assets/2b4f46f9-3e09-4354-ac80-e7ab3b349514
 
-
-
-## App preview
-
-### Sign in
-
-![Sign-in page with email and password fields and a link to create an account](docs/media/url-shortner-preview-01.png)
-
-### Manage short links
-
-![Dashboard with the Shorten URL form, saved links, click counts, and copy and delete buttons](docs/media/url-shortner-preview-02.png)
-
-
 The recording shows the React dashboard creating, copying, and deleting a link using simulated API responses. Follow the steps below to try a real redirect with MongoDB.
+
+## System design
+
+<a href="docs/media/001-project-overview.svg"><img src="docs/media/001-project-overview.svg" alt="Dashboard API and public redirect paths through Express and MongoDB" width="100%"></a>
+
+<table>
+  <tr>
+    <td width="50%"><a href="docs/media/002-nginx.svg"><img src="docs/media/002-nginx.svg" alt="Nginx forwards HTTP traffic to Express on EC2" width="100%"></a></td>
+    <td width="50%"><a href="docs/media/003-rate-limiting.svg"><img src="docs/media/003-rate-limiting.svg" alt="General and route-specific API limits and 429 responses" width="100%"></a></td>
+  </tr>
+  <tr>
+    <td width="50%"><a href="docs/media/004-zod-validation.svg"><img src="docs/media/004-zod-validation.svg" alt="Zod checks the URL before authentication" width="100%"></a></td>
+    <td width="50%"><a href="docs/media/005-url-shortening.svg"><img src="docs/media/005-url-shortening.svg" alt="Link creation, duplicate detection and redirect tracking" width="100%"></a></td>
+  </tr>
+</table>
+
+[Nginx](docs/nginx.md) forwards public requests to Express on EC2. The [API limits](server/src/middlewares/ratelimit.middleware.ts) apply to management and authentication requests. Public redirects bypass the API limiter so visitors can open links independently of dashboard traffic.
+
+For link creation, [Zod](server/src/validations/url.validation.ts) checks the URL format before authentication. The [shortening service](server/src/services/url.service.ts) then checks for duplicates within the signed-in account, so different owners can save the same destination and track visits separately.
 
 ## Run locally
 
